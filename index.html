@@ -48,11 +48,11 @@ td.r{background:var(--res);font-weight:600;text-align:right;white-space:nowrap;p
 .note{color:var(--mute);font-size:13px;margin:6px 0 0}
 .pal{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
 .tile{touch-action:none;user-select:none;-webkit-user-select:none;display:flex;flex-direction:column;align-items:center;gap:2px;width:74px;padding:6px 4px;border:2px solid var(--line);border-radius:8px;background:var(--in);font-size:12px;font-weight:600;cursor:grab}
-.tile.sel{background:var(--acc);color:#fff}.tile svg{width:46px;height:30px}
+.tile.sel{background:var(--acc);color:#fff}.tile svg{width:34px;height:34px}
 .gridw{overflow-x:auto}
 .grid{display:grid;grid-template-columns:repeat(7,minmax(52px,1fr));border-left:2px solid var(--line);border-top:2px solid var(--line);min-width:364px}
 .cell{aspect-ratio:1;border-right:1px solid var(--line);border-bottom:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;font-weight:600;text-align:center;background:var(--card);padding:2px;line-height:1.1;cursor:pointer}
-.cell svg{width:34px;height:22px}.cell.hot{background:var(--grey);color:#111}.cell.unk{background:#f6d7b8;color:#111}.cell.cur{outline:3px solid var(--acc);outline-offset:-3px}
+.cell{position:relative}.cell svg{width:34px;height:34px}.pt{display:none;position:absolute;background:#c8702a;opacity:.35;border-radius:2px}.pt.on{opacity:1}.pt.L{left:0;top:18%;bottom:18%;width:4px}.pt.R{right:0;top:18%;bottom:18%;width:4px}.pt.U{top:0;left:18%;right:18%;height:4px}.pt.D{bottom:0;left:18%;right:18%;height:4px}b.el{position:absolute;top:2px;right:4px;font-size:10px;font-weight:800}.cell.hot{background:var(--grey);color:#111}.cell.unk{background:#f6d7b8;color:#111}.cell.cur{outline:3px solid var(--acc);outline-offset:-3px}
 .ghost{position:fixed;pointer-events:none;z-index:50;opacity:.85}
 .ed{display:none;border-top:2px solid var(--line)}.ed.on{display:block}
 .btn{min-height:44px;padding:8px 14px;border:1.5px solid var(--line);border-radius:6px;background:var(--grey);color:#111;font:inherit;font-weight:600}
@@ -117,10 +117,10 @@ i.ag{font-style:normal;font-size:11px;color:#c8702a;font-weight:800}
  <div class="pad" id="s1a">
   <div class="pal" id="pal"></div>
   <div class="gsz"><span>Taille du dessin</span><span>rangées <button class="btn sm" data-gs="r-1">−</button> <b id="gR"></b> <button class="btn sm" data-gs="r1">+</button></span><span>colonnes <button class="btn sm" data-gs="c-1">−</button> <b id="gC"></b> <button class="btn sm" data-gs="c1">+</button></span></div>
-  <p class="note">Glisse une pièce dans la grille (ou touche la pièce puis la case). Les cases qui se touchent sont raccordées. Touche une pièce posée pour l'enlever.</p>
+  <p class="note">Glisse une pièce dans la grille (ou touche la pièce puis la case). Les pièces se raccordent par leurs bouts. Touche une pièce posée pour la tourner ou l'enlever.</p>
  </div>
  <div class="gridw" id="gw"><div class="grid" id="grid"></div></div>
- <div class="ed" id="ed"><div class="pad tot"><b id="edT">Case</b><button class="btn" id="edDel">Enlever la pièce</button></div></div>
+ <div class="ed" id="ed"><div class="pad tot"><b id="edT">Case</b><span style="display:flex;gap:8px"><button class="btn dark" id="edRot">↻ Tourner</button><button class="btn" id="edDel">Enlever</button></span></div></div>
  <div class="pad" id="s1b"><div id="vErr"></div><div class="tot"><button class="btn" id="tClr">Effacer le dessin</button><button class="btn dark" id="tVal">Valider le dessin →</button></div></div>
  <div class="pad" id="s2"><p class="note">Écris la longueur de chaque tuyau que tu connais. Laisse vide un tuyau inconnu. <b>Double-touche un coude pour choisir son angle de pose.</b> Mesure la longueur totale d'un bout à l'autre du dessin (axe des raccords, bout des tuyaux libres) : en largeur dans la case du haut, en hauteur dans celle de droite.</p><div id="mErr"></div>
   <div class="tot"><button class="btn" data-go="1">← Modifier le dessin</button><button class="btn dark" id="tCalc">Calculer →</button></div></div>
@@ -189,19 +189,30 @@ function renderS(){const n=S.sN;while(S.sP.length<n)S.sP.push({d:'',e:''});$('#s
  $('#sFig').innerHTML=g;$('#sFig').style.color='var(--ink)'}
 // ---------- TUYAUX ----------
 const SIZES=['1"','1 1/2"','2"','2 1/2"','3"','4"','6"'];
-const ICON={tuyau:'<rect x="3" y="9" width="40" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="4"/>',
- coude:'<path d="M3 9h14a12 12 0 0 1 12 12v8M3 21h14v8" fill="none" stroke="currentColor" stroke-width="4"/>',
- c45:'<path d="M3 10h16l12 12M3 21h12l8 8" fill="none" stroke="currentColor" stroke-width="4"/>',
- c22:'<path d="M3 10h18l14 6M3 21h16l12 5" fill="none" stroke="currentColor" stroke-width="4"/>',
- red:'<path d="M3 7h16l14 6v4l-14 6H3z" fill="none" stroke="currentColor" stroke-width="4"/>',
- T:'<path d="M3 9h40M3 21h14v8M43 21H29v8" fill="none" stroke="currentColor" stroke-width="4"/>',
- Tr:'<path d="M3 9h40M3 21h16v8M43 21H27v8" fill="none" stroke="currentColor" stroke-width="4"/><path d="M21 29h4" stroke="currentColor" stroke-width="4"/>'};
+const ICON={tuyau:'<rect x="1" y="13" width="38" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="3.5"/>',
+ coude:'<path d="M0 13H14A13 13 0 0 1 27 26V40M0 27H11A2 2 0 0 1 13 29V40" fill="none" stroke="currentColor" stroke-width="3.5"/>',
+ c45:'<path d="M0 13H19L27 21V40M0 27H11L13 29V40" fill="none" stroke="currentColor" stroke-width="3.5"/>',
+ c22:'<path d="M0 13H22L27 18V40M0 27H12L13 28V40" fill="none" stroke="currentColor" stroke-width="3.5"/>',
+ red:'<path d="M1 8H17L39 15V25L17 32H1Z" fill="none" stroke="currentColor" stroke-width="3.5"/>',
+ T:'<path d="M0 13H40M0 27H13V40M40 27H27V40" fill="none" stroke="currentColor" stroke-width="3.5"/>',
+ Tr:'<path d="M0 13H40M0 27H15V40M40 27H25V40M15 35H25" fill="none" stroke="currentColor" stroke-width="3.5"/>'};
+const ICONI={c45:'<path d="M0 13H40M0 27H40M14 27L26 13" fill="none" stroke="currentColor" stroke-width="3.5"/>',c22:'<path d="M0 13H40M0 27H40M17 27L23 13" fill="none" stroke="currentColor" stroke-width="3.5"/>'};
+const BASEP={tuyau:['L','R'],red:['L','R'],coude:['L','D'],c45:['L','D'],c22:['L','D'],T:['L','R','D'],Tr:['L','R','D']},ROTD={L:'U',U:'R',R:'D',D:'L'};
+const STATES={tuyau:[0,1],red:[0,1,2,3],coude:[0,1,2,3],c45:[0,1,2,3,4,5],c22:[0,1,2,3,4,5],T:[0,1,2,3],Tr:[0,1,2,3]};
+function ports(x){const o=x.o||0;if((x.t=='c45'||x.t=='c22')&&o>=4)return o==4?['L','R']:['U','D'];let p=BASEP[x.t];for(let i=0;i<o;i++)p=p.map(d=>ROTD[d]);return p}
+function iconSVG(x){const o=x.o||0,inl=(x.t=='c45'||x.t=='c22')&&o>=4,rot=inl?(o==5?90:0):o*90;return `<svg viewBox="0 0 40 40"><g transform="rotate(${rot} 20 20)">${inl?ICONI[x.t]:ICON[x.t]}</g></svg>`}
+const NBK=(k,d)=>{const[r,c]=k.split('_').map(Number),D={R:[0,1],L:[0,-1],U:[-1,0],D:[1,0]}[d];return (r+D[0])+'_'+(c+D[1])},OPD={R:'L',L:'R',U:'D',D:'U'};
+const linked=(k,d)=>{const x=S.grid[k],n=S.grid[NBK(k,d)];return !!(x&&n&&ports(x).includes(d)&&ports(n).includes(OPD[d]))};
+function scoreO(k,t,o){let sc=0,ln=0;for(const d of ports({t,o})){const n=S.grid[NBK(k,d)];if(n){if(ports(n).includes(OPD[d])){sc+=3;ln++}else sc+=1}}return {sc,ln}}
+function bestO(k,t){let best=STATES[t][0],bs=-1;for(const o of STATES[t]){const {sc}=scoreO(k,t,o);if(sc>bs){bs=sc;best=o}}return best}
+function improve(k){const x=S.grid[k];if(!x)return false;const cur=scoreO(k,x.t,x.o||0).ln;let best=null,bl=cur,bs=-1;for(const o of STATES[x.t]){const r=scoreO(k,x.t,o);if(r.ln>bl||(r.ln==bl&&best!=null&&r.sc>bs)){bl=r.ln;bs=r.sc;best=o}}if(best!=null&&bl>cur){x.o=best;return true}return false}
 const NAME={tuyau:'tuyau',coude:'coude 90',c45:'coude 45',c22:'coude 22.5',red:'réducteur',T:'T',Tr:'T réduct.'};
 const NPS={'1"':1,'1 1/2"':1.5,'2"':2,'2 1/2"':2.5,'3"':3,'4"':4,'6"':6},ODT={'1"':1.315,'1 1/2"':1.9,'2"':2.375,'2 1/2"':2.875,'3"':3.5,'4"':4.5,'6"':6.625};
 const DIMS=[['od','diamètre extérieur du tuyau'],['c90','coude 90 : centre-bout (= rayon du coude)'],['tp','T : passage bout-bout'],['tb','T : branche centre-bout'],['trp','T réduct. : passage bout-bout'],['trb','T réduct. : branche centre-bout'],['red','réducteur : bout-bout']];
 let NR=8,NC=7;const LET='ABCDEFGHIJKLMNOPQRSTUVWXYZ';let pick=null,cur=null;
 if(S.TH==null){S.TH='';S.TV=''}
 function gsize(){NR=S.gr||8;NC=S.gc||7}gsize();
+{const ks=Object.keys(S.grid).filter(k=>S.grid[k].o==null);for(let pass=0;pass<2;pass++)ks.forEach(k=>{S.grid[k].o=bestO(k,S.grid[k].t)})}
 const dim=k=>{const v=L((S.dims[S.diam]||{})[k]);return v>0?v:0};
 const DIR={R:[0,1],L:[0,-1],U:[-1,0],D:[1,0]},OPP={R:'L',L:'R',U:'D',D:'U'};
 const lin=(c=0,u={})=>({c,u}),add=(a,b,s=1)=>{const u={...a.u};for(const k in b.u)u[k]=(u[k]||0)+s*b.u[k];return lin(a.c+s*b.c,u)},ev=(a,V)=>{let x=a.c;for(const k in a.u)x+=a.u[k]*(V[k]||0);return x};
@@ -212,13 +223,12 @@ const V3={dot:(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],sc:(a,s)=>a.map(v=>v*s),ad:(a
 const GV={R:[1,0,0],L:[-1,0,0],U:[0,-1,0],D:[0,1,0]};
 // analyse du dessin : parcours du tracé en 3D (les coudes tournent le sens, la pose les fait sortir du plan)
 function analyse(lenient){const G=(r,c)=>S.grid[r+'_'+c],keys=Object.keys(S.grid),out={err:[],unk:[],info:{}};if(!keys.length){out.err.push('Le dessin est vide.');return out}
- let n=0;for(const k of keys){const[r,c]=k.split('_').map(Number),x=S.grid[k],sd={};for(const d in DIR)sd[d]=!!G(r+DIR[d][0],c+DIR[d][1]);const h=sd.L||sd.R,v=sd.U||sd.D,i={r,c,x,sd};out.info[k]=i;
+ let n=0;for(const k of keys){const[r,c]=k.split('_').map(Number),x=S.grid[k],sd={};const pp=ports(x);for(const d in DIR){const nn=G(r+DIR[d][0],c+DIR[d][1]);sd[d]=!!nn&&pp.includes(d)&&ports(nn).includes(OPP[d])}const h=sd.L||sd.R,v=sd.U||sd.D,i={r,c,x,sd};out.info[k]=i;
   const where=`Rangée ${r}, colonne ${c}`,nb=Object.values(sd).filter(Boolean).length;
-  if(x.t=='tuyau'||x.t=='red'){if(h&&v)out.err.push(`${where} : ${NAME[x.t]} raccordé dans les deux sens.`);i.ax=v&&!h?'v':'h';
+  if(x.t=='tuyau'||x.t=='red'){i.ax=pp.includes('L')?'h':'v';
    if(x.t=='tuyau'&&!(L(x.v)>0)){i.id='u'+(n++);out.unk.push(k)}}
-  else if(isE(x.t)){if(nb>2)out.err.push(`${where} : un coude ne peut avoir que deux pièces raccordées.`);
-   if(EA(x)==90&&((sd.L&&sd.R)||(sd.U&&sd.D)))out.err.push(`${where} : un coude 90 doit tourner (une pièce de côté, une en haut ou en bas).`)}
-  else{i.ax=(sd.U&&sd.D&&!(sd.L&&sd.R))?'v':'h'}}
+  else if(isE(x.t)){}
+  else{i.ax=pp.includes('U')&&pp.includes('D')?'v':'h'}}
  const along=(k,side)=>{const i=out.info[k];return (i.ax=='h')==(side=='L'||side=='R')};
  const ext=(k,side)=>{const i=out.info[k],x=i.x;if(x.t=='tuyau')return i.id?lin(0,{[i.id]:.5}):lin(L(x.v)/2);if(x.t=='red')return lin(dim('red')/2);
   if(isE(x.t))return lin(dim('c90')*Math.tan(EA(x)*Math.PI/360));const p=x.t=='T'?'t':'tr';return along(k,side)?lin(dim(p+'p')/2):lin(dim(p+'b'))};
@@ -236,7 +246,7 @@ function analyse(lenient){const G=(r,c)=>S.grid[r+'_'+c],keys=Object.keys(S.grid
   const o=outDir(k,din[k],sin[k],g);pos[nk]=mv(pos[k],add(ext(k,g),ext(nk,OPP[g])),o);din[nk]=o;sin[nk]=OPP[g];st.push(nk)}}
  if(Object.keys(pos).length<keys.length)out.err.push('Le dessin est en plusieurs morceaux : toutes les pièces doivent se toucher.');
  const pts=[];for(const k in pos){const i=out.info[k],P=pos[k];pts.push(P);if(isE(i.x.t))continue;
-  for(const s in DIR){if(i.sd[s])continue;if(!along(k,s))continue;const dir=s==sin[k]?V3.sc(din[k],-1):din[k];pts.push(mv(P,ext(k,s),dir))}}
+  for(const s of ports(i.x)){if(i.sd[s])continue;if(!along(k,s))continue;const dir=s==sin[k]?V3.sc(din[k],-1):din[k];pts.push(mv(P,ext(k,s),dir))}}
  out.pts=pts;out.dir=din;const inv=(k,ax)=>{const id=out.info[k].id,v=pts.map(p=>p[ax].u[id]||0);return Math.max(...v)-Math.min(...v)>1e-9};
  out.ux=out.unk.filter(k=>inv(k,'x'));out.uy=out.unk.filter(k=>inv(k,'y'));return out}
 function span(pts,ax,V){const v=pts.map(p=>ev(p[ax],V));return Math.max(...v)-Math.min(...v)}
@@ -265,7 +275,8 @@ function solve(){const A=analyse(),res={A,val:{},msg:[],chk:[],tot:0,used:[],ok:
  A.unk.forEach(k=>{const id=A.info[k].id;res.val[k]=V[id];res.tot+=V[id]});res.V=V;
  ['x','y'].forEach(ax=>{if(!res.used.includes(ax))chk(ax,V)});return res}
 const AL=a=>`${((a%360)+360)%360}°`;
-function cellHTML(c){if(!c)return '';const p=isE(c.t)?POSE(c):0;return `<svg viewBox="0 0 46 30">${ICON[c.t]}</svg>`+(p?`<i class="ag">pose ${esc(p)}°</i>`:'')}
+function cellHTML(c,k){if(!c)return '';const p=isE(c.t)?POSE(c):0;const pts=k?ports(c).map(d=>`<span class="pt ${d}${linked(k,d)?' on':''}"></span>`).join(''):'';
+ return iconSVG(c)+(c.t=='c45'||c.t=='c22'?`<b class="el">${c.t=='c45'?'45':'22½'}</b>`:'')+pts+(p?`<i class="ag">pose ${esc(p)}°</i>`:'')}
 function bbox(){const ks=Object.keys(S.grid).map(k=>k.split('_').map(Number));if(!ks.length)return null;return {r0:Math.min(...ks.map(k=>k[0])),r1:Math.max(...ks.map(k=>k[0])),c0:Math.min(...ks.map(k=>k[1])),c1:Math.max(...ks.map(k=>k[1]))}}
 function elbow(al){const R=dim('c90'),od=dim('od'),t=al*Math.PI/180;return {cb:R*Math.tan(t/2),arc:R*t,ext:od?(R+od/2)*t:null,int:od?(R-od/2)*t:null}}
 function renderT(){const sel=$('#tD');if(!sel.options.length)sel.innerHTML=SIZES.map(s=>`<option>${esc(s)}</option>`).join('');sel.value=S.diam;
@@ -286,7 +297,7 @@ function renderGrid(){const st=S.tStep||1,B=bbox(),gr=$('#grid');let h='';
  ['s1a','s1b'].forEach(i=>$('#'+i).hidden=st!=1);$('#s2').hidden=st!=2;$('#s3').hidden=st!=3;
  if(st!=1||!cur||!S.grid[cur])$('#ed').classList.remove('on');
  if(st==1||!B){gr.className='grid';gr.style.cssText=`grid-template-columns:repeat(${NC},minmax(52px,1fr));min-width:${NC*52}px`;$('#gR').textContent=NR;$('#gC').textContent=NC;
-  for(let r=1;r<=NR;r++)for(let c=1;c<=NC;c++){const k=r+'_'+c,x=S.grid[k];h+=`<div class="cell${x?' hot':''}${cur==k?' cur':''}" data-k="${k}">${cellHTML(x)}</div>`}
+  for(let r=1;r<=NR;r++)for(let c=1;c<=NC;c++){const k=r+'_'+c,x=S.grid[k];h+=`<div class="cell${x?' hot':''}${cur==k?' cur':''}" data-k="${k}">${cellHTML(x,k)}</div>`}
   gr.innerHTML=h;$$('#grid .cell').forEach(e=>e.onclick=()=>{const k=e.dataset.k;if(pick){const t=pick;pick=null;$$('.tile').forEach(x=>x.classList.remove('sel'));place(k,t);return}if(S.grid[k]){cur=k;openEd()}});return}
  const res=st==3?solve():null,A=res?res.A:analyse(true),nc=B.c1-B.c0+1,nr=B.r1-B.r0+1,needX=A.ux&&A.ux.length,needY=A.uy&&A.uy.length;
  const let_={};(A.unk||[]).forEach((k,i)=>let_[k]=LET[i]);
@@ -294,10 +305,10 @@ function renderGrid(){const st=S.tStep||1,B=bbox(),gr=$('#grid');let h='';
  h+=`<div class="tbox h${needX?' need':''}" style="grid-column:1/${nc+1}"><label for="TH">↔ longueur totale (largeur)</label><input id="TH" class="tin" inputmode="decimal" value="${esc(S.TH)}" ${st==3?'readonly':''}></div><div class="tbox c"></div>`;
  for(let r=B.r0;r<=B.r1;r++){for(let c=B.c0;c<=B.c1;c++){const k=r+'_'+c,x=S.grid[k];
    if(!x){h+='<div class="cell"></div>';continue}
-   if(x.t!='tuyau'){const nm=isE(x.t)&&POSE(x)?'':NAME[x.t];h+=`<div class="cell hot" data-k="${k}">${cellHTML(x)}<span>${esc(nm)}</span></div>`;continue}
+   if(x.t!='tuyau'){const nm=isE(x.t)&&POSE(x)?'':NAME[x.t];h+=`<div class="cell hot" data-k="${k}">${cellHTML(x,k)}<span>${esc(nm)}</span></div>`;continue}
    const known=L(x.v)>0;
-   if(st==2)h+=`<div class="cell hot pin" data-k="${k}">${cellHTML(x)}<input class="pl" data-k="${k}" inputmode="decimal" placeholder="?" value="${esc(x.v||'')}" aria-label="longueur tuyau rangée ${r} colonne ${c}"></div>`;
-   else h+=`<div class="cell hot${known?'':' unk'}">${cellHTML(x)}${known?esc(x.v):`<b class="lt">${let_[k]||'?'}</b>`}</div>`}}
+   if(st==2)h+=`<div class="cell hot pin" data-k="${k}">${cellHTML(x,k)}<input class="pl" data-k="${k}" inputmode="decimal" placeholder="?" value="${esc(x.v||'')}" aria-label="longueur tuyau rangée ${r} colonne ${c}"></div>`;
+   else h+=`<div class="cell hot${known?'':' unk'}">${cellHTML(x,k)}${known?esc(x.v):`<b class="lt">${let_[k]||'?'}</b>`}</div>`}}
  h+=`<div class="tbox v${needY?' need':''}" style="grid-column:${nc+1};grid-row:2/${nr+2}"><label for="TV">↕ longueur totale (hauteur)</label><input id="TV" class="tin" inputmode="decimal" value="${esc(S.TV)}" ${st==3?'readonly':''}></div>`;
  gr.innerHTML=h;
  if(st==2){$$('.pl').forEach(e=>e.oninput=()=>{S.grid[e.dataset.k].v=e.value;$('#mErr').innerHTML='';save()});
@@ -337,7 +348,10 @@ $('#dlg').onclick=e=>{if(e.target.id=='dlg')$('#dlg').hidden=true};
 $$('[data-gs]').forEach(b=>b.onclick=()=>{const v=b.dataset.gs,dr=+v.slice(1),used=Object.keys(S.grid).map(k=>k.split('_').map(Number));
  if(v[0]=='r'){const mn=Math.max(3,...used.map(u=>u[0]));S.gr=Math.max(mn,Math.min(20,NR+dr))}else{const mn=Math.max(3,...used.map(u=>u[1]));S.gc=Math.max(mn,Math.min(20,NC+dr))}gsize();save();renderGrid()});
 
-function place(k,t){S.grid[k]={t,v:''};cur=null;save();renderGrid()}
+function place(k,t){S.grid[k]={t,v:'',o:bestO(k,t)};
+ for(let it=0;it<2;it++){for(const d of ['L','R','U','D']){const nk=NBK(k,d);if(S.grid[nk])improve(nk)}improve(k)}
+ cur=null;save();renderGrid()}
+$('#edRot').onclick=()=>{const x=S.grid[cur];if(!x)return;const L_=STATES[x.t],i=L_.indexOf(x.o||0);x.o=L_[(i+1)%L_.length];save();renderGrid();openEd()};
 function openEd(){const c=S.grid[cur];if(!c)return;const[r,cc]=cur.split('_');$('#ed').classList.add('on');$('#edT').textContent=`${NAME[c.t]} · rangée ${r}, colonne ${cc}`;$$('#grid .cell').forEach(e=>e.classList.toggle('cur',e.dataset.k==cur))}
 $('#edDel').onclick=()=>{delete S.grid[cur];cur=null;save();renderGrid()};
 $('#tClr').onclick=e=>{if(e.target.dataset.c){S.grid={};S.TH='';S.TV='';cur=null;$('#vErr').innerHTML='';save();renderGrid();e.target.textContent='Effacer le dessin';delete e.target.dataset.c}else{e.target.dataset.c=1;e.target.textContent='Toucher encore pour confirmer'}};
@@ -347,7 +361,7 @@ $('#tCalc').onclick=()=>{document.activeElement&&document.activeElement.blur&&do
  const miss=r.msg.filter(m=>/^Entre/.test(m));if(miss.length){$('#mErr').innerHTML=miss.map(m=>`<p class="err">${esc(m)}</p>`).join('');return}setStep(3)};
 $$('[data-go]').forEach(b=>b.onclick=()=>setStep(+b.dataset.go));
 // palette : glisser ou toucher
-$('#pal').innerHTML=Object.keys(ICON).map(t=>`<div class="tile" data-t="${t}"><svg viewBox="0 0 46 30">${ICON[t]}</svg>${NAME[t]}</div>`).join('');
+$('#pal').innerHTML=Object.keys(ICON).map(t=>`<div class="tile" data-t="${t}">${iconSVG({t,o:0})}${NAME[t]}</div>`).join('');
 $$('.tile').forEach(tl=>{tl.onpointerdown=ev=>{ev.preventDefault();const t=tl.dataset.t,x0=ev.clientX,y0=ev.clientY;let g=null;
  const mv=e=>{if(!g&&Math.hypot(e.clientX-x0,e.clientY-y0)>8){g=tl.cloneNode(true);g.classList.add('ghost');document.body.appendChild(g)}if(g){g.style.left=e.clientX-37+'px';g.style.top=e.clientY-30+'px'}};
  const up=e=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);if(g){g.remove();const el=document.elementFromPoint(e.clientX,e.clientY)?.closest('.cell');if(el){pick=null;$$('.tile').forEach(x=>x.classList.remove('sel'));place(el.dataset.k,t)}}
